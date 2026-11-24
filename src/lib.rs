@@ -13,6 +13,7 @@
 
 #[cfg(target_os = "android")]
 mod android;
+pub mod holidays;
 pub mod lang;
 pub mod paint;
 pub mod schedule;
@@ -62,6 +63,10 @@ pub trait Platform {
     /// De taal van het scherm. Op een computer Nederlands.
     fn language(&self) -> lang::Lang {
         lang::Lang::Nl
+    }
+    /// De Belgische feestdagen in de kalender? Op een computer wel.
+    fn holidays(&self) -> bool {
+        true
     }
     /// De wekkers zijn bewaard; zet de eerstvolgende bij het systeem.
     fn alarms_changed(&self) {}
@@ -157,6 +162,7 @@ impl App {
         ui.rings_itself = platform.rings_itself();
         ui.can_share = platform.can_share();
         ui.can_pick_sound = platform.can_pick_sound();
+        ui.holidays = platform.holidays();
         App {
             ui,
             text: Text::load(),

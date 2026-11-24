@@ -111,6 +111,9 @@ class MainActivity : NativeActivity() {
     /** Toont het scherm "Deel deze app"? Alleen in de eigen versie. */
     fun canShare(): Boolean = Share.ENABLED
 
+    /** Toont de kalender de Belgische feestdagen? Alleen in de eigen versie. */
+    fun holidays(): Boolean = getString(R.string.holidays) == "BE"
+
     /** De wekkers zijn bewaard: de eerstvolgende opnieuw zetten. */
     fun onAlarmsChanged() {
         Alarms.schedule(applicationContext)

@@ -3,6 +3,8 @@
 <resources>
     <string name="language" translatable="false">en</string>
     <string name="locale" translatable="false">en-GB</string>
+    <!-- No public holidays: Belgian ones would be wrong for most users. -->
+    <string name="holidays" translatable="false"></string>
 
     <string name="fullscreen_title">Alarm on the lock screen</string>
     <string name="fullscreen_message">To show the alarm full screen when your phone is locked, Shiftalarm needs permission for full-screen notifications.</string>

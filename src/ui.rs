@@ -10,6 +10,7 @@
 use chrono::{Datelike, NaiveDate, NaiveDateTime, TimeDelta, Timelike};
 use tiny_skia::Pixmap;
 
+use crate::holidays;
 use crate::lang::{self, t, Lang};
 use crate::paint::{self, ink_on, mix, Rgb};
 use crate::schedule::{self, Alarm, Repeat, Sound, Unit};
@@ -24,6 +25,8 @@ const MUTED: Rgb = [150, 157, 167];
 const FAINT: Rgb = [84, 90, 100];
 const ACCENT: Rgb = [255, 179, 71];
 const RED: Rgb = [239, 83, 80];
+/// Het dagnummer van een feestdag.
+const HOLIDAY: Rgb = [242, 119, 119];
 const BLACK: Rgb = [0, 0, 0];
 
 /// De kleuren die een wekker kan krijgen.
@@ -167,6 +170,8 @@ pub struct Ui {
     pub can_share: bool,
     /// Toon de keuze van een eigen geluid.
     pub can_pick_sound: bool,
+    /// Toon de Belgische feestdagen in de kalender.
+    pub holidays: bool,
     /// Wat de statusbalk bovenaan en de navigatie onderaan innemen, in pixels.
     pub insets: (f32, f32),
     /// Vragen aan het platform, opgehaald na elke tik.
@@ -191,6 +196,7 @@ impl Ui {
             rings_itself: true,
             can_share: false,
             can_pick_sound: false,
+            holidays: false,
             insets: (0.0, 0.0),
             requests: Vec::new(),
             hits: Vec::new(),
@@ -199,6 +205,15 @@ impl Ui {
 
     fn today(&self) -> NaiveDate {
         self.now.date()
+    }
+
+    /// De naam van de feestdag op die dag, als feestdagen aanstaan.
+    pub fn holiday(&self, date: NaiveDate) -> Option<&'static str> {
+        if self.holidays {
+            holidays::belgian(date)
+        } else {
+            None
+        }
     }
 
     pub fn alarm(&self, id: u64) -> Option<&Alarm> {
@@ -620,14 +635,21 @@ impl Ui {
         if today {
             pen.outline(x + 1.5 * s, y + 1.5 * s, w - 3.0 * s, h - 3.0 * s, 7.0 * s, 2.0 * s, ACCENT);
         }
-        let number = if today {
-            ACCENT
-        } else if inside {
-            INK
-        } else {
-            FAINT
+        let holiday = self.holiday(date).is_some();
+        let number = match (today, holiday, inside) {
+            (true, _, _) => ACCENT,
+            (false, true, true) => HOLIDAY,
+            (false, true, false) => mix(HOLIDAY, BG, 0.5),
+            (false, false, true) => INK,
+            (false, false, false) => FAINT,
         };
-        pen.text(&date.day().to_string(), x + 6.0 * s, y + 16.0 * s, 13.0 * s, number, Align::Left, today);
+        let label = date.day().to_string();
+        pen.text(&label, x + 6.0 * s, y + 16.0 * s, 13.0 * s, number, Align::Left, today || holiday);
+        if holiday {
+            // Een bolletje naast het nummer: ook te zien als de dag vandaag is.
+            let after = x + 6.0 * s + pen.width(&label, 13.0 * s, true) + 5.0 * s;
+            pen.circle(after, y + 11.0 * s, 2.5 * s, if inside { HOLIDAY } else { mix(HOLIDAY, BG, 0.5) });
+        }
 
         let here: Vec<&&Alarm> = alarms.iter().filter(|alarm| alarm.in_period(date)).collect();
         let (bh, gap) = (15.0 * s, 2.0 * s);
@@ -664,6 +686,12 @@ impl Ui {
         if date.year() != self.today().year() {
             title = format!("{title} {}", date.year());
         }
+        // De feestdag op een eigen regel: naast de datum is er te weinig plaats.
+        let holiday = self.holiday(date);
+        let extra = if holiday.is_some() { 20.0 * s } else { 0.0 };
+        if let Some(name) = holiday {
+            pen.text(name, m, y + 52.0 * s, 13.5 * s, HOLIDAY, Align::Left, true);
+        }
         let bw = 104.0 * s;
         let title = pen.fit(&title, 16.0 * s, true, w - 2.0 * m - bw - 8.0 * s, true);
         pen.text(&title, m, y + 30.0 * s, 16.0 * s, INK, Align::Left, true);
@@ -671,12 +699,12 @@ impl Ui {
 
         let list: Vec<&Alarm> = self.data.alarms.iter().filter(|alarm| alarm.on && alarm.in_period(date)).collect();
         if list.is_empty() {
-            pen.text(t("Geen wekker op deze dag.", "No alarm on this day."), m, y + 70.0 * s, 14.0 * s, MUTED, Align::Left, false);
+            pen.text(t("Geen wekker op deze dag.", "No alarm on this day."), m, y + 70.0 * s + extra, 14.0 * s, MUTED, Align::Left, false);
             return;
         }
         let row = 46.0 * s;
         let toggle_w = 52.0 * s;
-        let mut ry = y + 46.0 * s;
+        let mut ry = y + 46.0 * s + extra;
         for (i, alarm) in list.iter().enumerate() {
             if ry + row > y + h {
                 let rest = more(list.len() - i);
@@ -1402,6 +1430,15 @@ mod tests {
         assert_eq!(ui.requests, vec![Request::AskName(String::new())]);
         ui.set_name("  Nachtdienst met een lange naam ");
         assert_eq!(ui.draft.as_ref().unwrap().alarm.name, "Nachtdienst met ");
+    }
+
+    #[test]
+    fn holidays_only_when_switched_on() {
+        let mut ui = Ui::new(Data::default(), at(2026, 11, 24, 12, 0, 0));
+        assert_eq!(ui.holiday(day(2026, 11, 11)), None);
+        ui.holidays = true;
+        assert_eq!(ui.holiday(day(2026, 11, 11)), Some("Wapenstilstand"));
+        assert_eq!(ui.holiday(day(2026, 11, 12)), None);
     }
 
     #[test]

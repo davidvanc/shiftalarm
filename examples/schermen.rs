@@ -51,6 +51,7 @@ fn main() {
     std::fs::create_dir_all(&dir).unwrap();
     let mut text = Text::load();
     let mut ui = Ui::new(example(), at(2026, 11, 24, 14, 5));
+    ui.holidays = true;
 
     save(&mut ui, &mut text, &dir, "1-kalender", 480, 860);
     ui.act(Action::Select(day(2026, 11, 26)));
@@ -69,6 +70,7 @@ fn main() {
     ui.insets = (94.0, 144.0);
     ui.can_share = true;
     ui.can_pick_sound = true;
+    ui.act(Action::Select(day(2026, 11, 11)));
     save(&mut ui, &mut text, &dir, "6-gsm-kalender", 1080, 2640);
     ui.act(Action::Tab(Tab::Alarms));
     save(&mut ui, &mut text, &dir, "7-gsm-wekkers", 1080, 2640);
@@ -82,6 +84,7 @@ fn main() {
     // De Play Store-versie: Engels, zonder Deel deze app.
     shiftalarm::lang::set(shiftalarm::lang::Lang::En);
     ui.can_share = false;
+    ui.holidays = false;
     ui.act(Action::Cancel);
     ui.act(Action::Tab(Tab::Calendar));
     ui.act(Action::Select(day(2026, 11, 26)));

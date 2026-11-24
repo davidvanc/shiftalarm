@@ -93,6 +93,11 @@ impl Platform for Android {
         self.with_activity(false, |env, activity| env.call_method(activity, "canShare", "()Z", &[])?.z())
     }
 
+    /// De Belgische feestdagen: in de eigen versie wel, in de Play Store-versie niet.
+    fn holidays(&self) -> bool {
+        self.with_activity(false, |env, activity| env.call_method(activity, "holidays", "()Z", &[])?.z())
+    }
+
     /// "nl" in de eigen versie, "en" in de Play Store-versie.
     fn language(&self) -> crate::lang::Lang {
         self.with_activity(crate::lang::Lang::Nl, |env, activity| {

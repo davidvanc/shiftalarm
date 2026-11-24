@@ -6,6 +6,8 @@
     <!-- Ook het Rust-deel kiest hiermee zijn taal. -->
     <string name="language" translatable="false">nl</string>
     <string name="locale" translatable="false">nl-BE</string>
+    <!-- De feestdagen van welk land de kalender toont; leeg is geen. -->
+    <string name="holidays" translatable="false">BE</string>
 
     <string name="fullscreen_title">Wekker op het vergrendelscherm</string>
     <string name="fullscreen_message">Om de wekker groot te tonen als je gsm vergrendeld is, heeft Shiftalarm de toestemming voor meldingen op volledig scherm nodig.</string>
