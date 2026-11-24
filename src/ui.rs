@@ -686,12 +686,6 @@ impl Ui {
         if date.year() != self.today().year() {
             title = format!("{title} {}", date.year());
         }
-        // De feestdag op een eigen regel: naast de datum is er te weinig plaats.
-        let holiday = self.holiday(date);
-        let extra = if holiday.is_some() { 20.0 * s } else { 0.0 };
-        if let Some(name) = holiday {
-            pen.text(name, m, y + 52.0 * s, 13.5 * s, HOLIDAY, Align::Left, true);
-        }
         let bw = 104.0 * s;
         let title = pen.fit(&title, 16.0 * s, true, w - 2.0 * m - bw - 8.0 * s, true);
         pen.text(&title, m, y + 30.0 * s, 16.0 * s, INK, Align::Left, true);
@@ -699,12 +693,12 @@ impl Ui {
 
         let list: Vec<&Alarm> = self.data.alarms.iter().filter(|alarm| alarm.on && alarm.in_period(date)).collect();
         if list.is_empty() {
-            pen.text(t("Geen wekker op deze dag.", "No alarm on this day."), m, y + 70.0 * s + extra, 14.0 * s, MUTED, Align::Left, false);
+            pen.text(t("Geen wekker op deze dag.", "No alarm on this day."), m, y + 70.0 * s, 14.0 * s, MUTED, Align::Left, false);
             return;
         }
         let row = 46.0 * s;
         let toggle_w = 52.0 * s;
-        let mut ry = y + 46.0 * s + extra;
+        let mut ry = y + 46.0 * s;
         for (i, alarm) in list.iter().enumerate() {
             if ry + row > y + h {
                 let rest = more(list.len() - i);
