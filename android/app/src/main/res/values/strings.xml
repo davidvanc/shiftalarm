@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nederlands: de eigen versie. De Play Store-versie (Engels) overschrijft dit in
+     src/playstore/res/values/strings.xml. -->
+<resources>
+    <string name="app_name">Shiftalarm</string>
+    <!-- Ook het Rust-deel kiest hiermee zijn taal. -->
+    <string name="language" translatable="false">nl</string>
+    <string name="locale" translatable="false">nl-BE</string>
+
+    <string name="fullscreen_title">Wekker op het vergrendelscherm</string>
+    <string name="fullscreen_message">Om de wekker groot te tonen als je gsm vergrendeld is, heeft Shiftalarm de toestemming voor meldingen op volledig scherm nodig.</string>
+    <string name="fullscreen_settings">Instellen</string>
+    <string name="later">Later</string>
+
+    <string name="name_title">Naam van de wekker</string>
+    <string name="name_hint">bv. Vroege</string>
+    <string name="cancel">Annuleren</string>
+
+    <string name="cannot_play">Dit geluid kan niet afgespeeld worden.</string>
+    <string name="no_file_picker">Geen bestandskiezer gevonden.</string>
+    <string name="own_sound">Eigen geluid</string>
+
+    <string name="share_title">Deel deze app</string>
+    <string name="share_failed">Delen lukte niet.</string>
+
+    <string name="channel_name">Wekker</string>
+    <string name="channel_description">De wekker die afgaat</string>
+    <string name="snooze">Sluimer %1$d min</string>
+    <string name="stop">Stop</string>
+</resources>

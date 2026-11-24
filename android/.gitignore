@@ -1,0 +1,9 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+keystore.properties
+*.jks
+# Gebouwd door bouw-rust.sh op VM 110.
+app/src/main/jniLibs/

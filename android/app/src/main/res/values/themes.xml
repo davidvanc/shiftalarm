@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Donker, in de kleuren van het Rust-deel, zodat er bij het openen niets wit flitst. -->
+    <color name="achtergrond">#111317</color>
+    <color name="balk">#1D2127</color>
+    <color name="accent">#FFB347</color>
+
+    <style name="Theme.Shiftalarm" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/achtergrond</item>
+        <item name="android:statusBarColor">@color/balk</item>
+        <item name="android:navigationBarColor">@color/balk</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+</resources>
