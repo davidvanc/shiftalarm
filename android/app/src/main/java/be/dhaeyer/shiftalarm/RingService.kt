@@ -77,11 +77,21 @@ class RingService : Service() {
 
     private fun ringScreen(ring: Ring) = ring.into(Intent(this, RingActivity::class.java))
 
+    /** Stop en Sluimer in de melding mogen zonder de gsm te ontgrendelen. */
+    private fun unlocked(builder: Notification.Action.Builder): Notification.Action {
+        if (Build.VERSION.SDK_INT >= 31) builder.setAuthenticationRequired(false)
+        return builder.build()
+    }
+
     private fun action(name: String) = PendingIntent.getService(
         this, name.hashCode(), Intent(this, RingService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private fun foreground(ring: Ring) {
+    /**
+     * De melding van de wekker. Het "volledig scherm" erin opent het belscherm boven het
+     * vergrendelscherm; Android doet dat telkens de melding nieuw geplaatst wordt.
+     */
+    private fun alert(ring: Ring): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_HIGH).apply {
             description = getString(R.string.channel_description)
@@ -96,7 +106,7 @@ class RingService : Service() {
         )
         val icon = Icon.createWithResource(this, R.drawable.ic_wekker)
         val time = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(ring.at * 1000))
-        val notification = Notification.Builder(this, CHANNEL)
+        return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_wekker)
             .setContentTitle(ring.name)
             .setContentText(time)
@@ -106,10 +116,26 @@ class RingService : Service() {
             .setOngoing(true)
             .setContentIntent(open)
             .setFullScreenIntent(open, true)
-            .addAction(Notification.Action.Builder(icon, getString(R.string.snooze, Alarms.SNOOZE_MINUTES), action(SNOOZE)).build())
-            .addAction(Notification.Action.Builder(icon, getString(R.string.stop), action(STOP)).build())
+            .addAction(unlocked(Notification.Action.Builder(icon, getString(R.string.snooze, Alarms.SNOOZE_MINUTES), action(SNOOZE))))
+            .addAction(unlocked(Notification.Action.Builder(icon, getString(R.string.stop), action(STOP))))
             .build()
+    }
 
+    /**
+     * Het belscherm is weg (thuisknop, weggeveegd) terwijl de wekker nog belt. Op een
+     * vergrendelde gsm zou je dan moeten ontgrendelen om hem stil te krijgen, want het
+     * vergrendelscherm toont de melding niet altijd. Een nieuwe melding met "volledig
+     * scherm" laat Android het belscherm meteen terugzetten.
+     */
+    fun reshow() {
+        val ring = ring ?: return
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.cancel(AGAIN)
+        manager.notify(AGAIN, alert(ring))
+    }
+
+    private fun foreground(ring: Ring) {
+        val notification = alert(ring)
         if (Build.VERSION.SDK_INT >= 34) {
             try {
                 startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
@@ -172,7 +198,13 @@ class RingService : Service() {
         vibrator?.vibrate(pattern, attributes)
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        running = this
+    }
+
     private fun finish() {
+        getSystemService(NotificationManager::class.java).cancel(AGAIN)
         handler.removeCallbacksAndMessages(null)
         player?.let { runCatching { it.stop() }; it.release() }
         player = null
@@ -185,6 +217,8 @@ class RingService : Service() {
     }
 
     override fun onDestroy() {
+        if (running === this) running = null
+        getSystemService(NotificationManager::class.java).cancel(AGAIN)
         handler.removeCallbacksAndMessages(null)
         player?.release()
         vibrator?.cancel()
@@ -196,9 +230,18 @@ class RingService : Service() {
         const val SNOOZE = "be.dhaeyer.shiftalarm.SNOOZE"
         private const val CHANNEL = "wekker"
         private const val ID = 1
+        /** De tweede melding, om het belscherm terug te halen. */
+        private const val AGAIN = 2
         private const val START_VOLUME = 0.3f
 
         /** Het belscherm sluit zichzelf als het bellen ophoudt. */
         var stopped: (() -> Unit)? = null
+
+        /** De dienst die nu draait (zelfde proces als het belscherm). */
+        var running: RingService? = null
+            private set
+
+        /** Belt hij nog? */
+        val ringing: Boolean get() = running?.ring != null
     }
 }

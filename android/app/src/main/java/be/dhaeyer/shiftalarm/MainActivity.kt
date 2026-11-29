@@ -24,6 +24,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
+import java.io.File
 
 /**
  * Het hoofdscherm. Tekenen en tikken gebeurt in Rust (libshiftalarm.so); deze klasse
@@ -192,12 +193,17 @@ class MainActivity : NativeActivity() {
         preview = null
     }
 
-    /** "+ geluid toevoegen": de bestandskiezer van Android, alle geluidsbestanden (mp3, m4a, ogg, wav…). */
+    /**
+     * "+ geluid toevoegen": vraagt Android om een geluid (ACTION_GET_CONTENT). Op een Samsung
+     * kies je dan in de Geluidskiezer of Mijn bestanden uit alle audio op de gsm, niet enkel
+     * uit Documenten zoals bij de documentenkiezer.
+     */
     fun pickSound() {
         runOnUiThread {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "audio/*"
+                putExtra(Intent.EXTRA_LOCAL_ONLY, true)
             }
             runCatching {
                 @Suppress("DEPRECATION")
@@ -214,17 +220,59 @@ class MainActivity : NativeActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data
         if (requestCode != PICK_SOUND || resultCode != RESULT_OK || uri == null) return
-        // Blijvend mogen lezen, ook na een herstart: anders zwijgt de wekker morgen.
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        } ?: getString(R.string.own_sound)
-        Native.soundPicked(uri.toString(), name)
+        val name = displayName(uri) ?: getString(R.string.own_sound)
+        // Meteen een kopie in de app: de leestoestemming van de kiezer geldt maar even, en
+        // zo blijft de wekker werken als het origineel verplaatst of gewist wordt.
+        val copy = runCatching { copySound(uri, name) }.getOrNull()
+        if (copy == null) {
+            Toast.makeText(this, R.string.cannot_play, Toast.LENGTH_SHORT).show()
+            return
+        }
+        Native.soundPicked(Uri.fromFile(copy).toString(), name)
+    }
+
+    private fun displayName(uri: Uri): String? =
+        runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+
+    /** Kopieert het gekozen geluid naar files/geluiden/; dezelfde naam overschrijft. */
+    private fun copySound(uri: Uri, name: String): File? {
+        val folder = File(filesDir, "geluiden").apply { mkdirs() }
+        val safe = name.replace(Regex("[^\\p{L}\\p{N}._ ()-]"), "_").take(80).ifBlank { "geluid" }
+        val target = File(folder, safe)
+        val partial = File(folder, "$safe.deel")
+        val input = contentResolver.openInputStream(uri) ?: return null
+        var copied = 0L
+        input.use { source ->
+            partial.outputStream().use { out ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = source.read(buffer)
+                    if (n < 0) break
+                    copied += n
+                    // Een wekkergeluid, geen podcast: boven 50 MB stoppen.
+                    if (copied > MAX_SOUND_BYTES) {
+                        partial.delete()
+                        return null
+                    }
+                    out.write(buffer, 0, n)
+                }
+            }
+        }
+        if (copied == 0L || !partial.renameTo(target)) {
+            partial.delete()
+            return null
+        }
+        return target
     }
 
     companion object {
         private const val NOTIFICATIONS = 1
         private const val PICK_SOUND = 2
+        private const val MAX_SOUND_BYTES = 50L * 1024 * 1024
         private const val DIALOG = android.R.style.Theme_DeviceDefault_Dialog_Alert
     }
 }

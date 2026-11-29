@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -60,9 +61,24 @@ class RingActivity : Activity() {
         super.onDestroy()
     }
 
+    /** Stop of Sluimer gekozen: dan mag dit scherm weg. */
+    private var chosen = false
+
     private fun send(action: String) {
+        chosen = true
         startService(Intent(this, RingService::class.java).setAction(action))
         finish()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Weg door de thuisknop of door weg te vegen, terwijl hij nog belt: meteen terug.
+        // Ging enkel het scherm uit (aan/uit-knop), dan niet: bij het aanzetten staat dit
+        // scherm er nog.
+        val screenOn = getSystemService(PowerManager::class.java).isInteractive
+        if (!chosen && !isFinishing && screenOn && RingService.ringing) {
+            RingService.running?.reshow()
+        }
     }
 
     private fun layout(ring: Ring): View {
