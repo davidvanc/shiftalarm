@@ -6,8 +6,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Ondertekening: uit omgevingsvariabelen (bouw-android.ps1 haalt het wachtwoord uit
-// Proton Pass) of uit keystore.properties (staat niet in git). Ontbreken beide, dan
+// Ondertekening: uit omgevingsvariabelen (bouw.sh vraagt het wachtwoord bij een release)
+// of uit keystore.properties (staat niet in git). Ontbreken beide, dan
 // bouwt de release gewoon niet-ondertekend.
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")

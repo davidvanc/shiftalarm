@@ -79,18 +79,24 @@ bash android/bouw.sh release              eigen APK + Play Store-bundel, onderte
 bash android/bouw.sh release installeer   en de eigen versie meteen op de gsm
 ```
 
-De sleutel `android/shiftalarm-release.jks` staat niet in git; het wachtwoord is dat
-van Proton Pass-item *Tolk release keystore*. Gaat de app via de Play Store, dan is
-dit de *uploadsleutel*: Google ondertekent de app zelf.
+De sleutel `android/shiftalarm-release.jks` staat niet in git. Bij een release vraagt
+`bouw.sh` het wachtwoord en typ je het zelf in (Proton Pass-item *Tolk release keystore*).
+Gaat de app via de Play Store, dan is dit de *uploadsleutel*: Google ondertekent de app zelf.
 
 ## Bouwen
 
-Op de pc blokkeert **Smart App Control** de Rust-compiler en elk zelfgebouwd
-programma. Het Rust-deel wordt daarom op VM 110 gebouwd (`android/bouw.sh` doet dat
-zelf); Gradle draait wel gewoon op de pc. Testen:
+Alles bouwt op de pc, in Git Bash. Nodig:
+
+- Rust via rustup, met `rustup target add aarch64-linux-android`
+- de Android SDK in `~/Android/Sdk` (of `ANDROID_HOME`) met een NDK in `ndk/<versie>`;
+  ontbrekende platforms haalt Gradle zelf
+- JDK 17 (Eclipse Adoptium)
+
+`android/bouw-rust.sh` bouwt het Rust-deel (`libshiftalarm.so`) met de NDK;
+`android/bouw.sh` roept dat eerst op en daarna Gradle. Testen:
 
 ```
-tar -cf - Cargo.toml Cargo.lock src examples | ssh -F ~/.ssh/codex-ssh.conf codex-vm110 "sudo -u david -H bash -lc 'rm -rf ~/build/shiftalarm && mkdir -p ~/build/shiftalarm && tar -C ~/build/shiftalarm -xf - && source ~/.cargo/env && cd ~/build/shiftalarm && CARGO_TARGET_DIR=~/.cache/shiftalarm-target cargo test'"
+cargo test
 ```
 
 ## Nog niet

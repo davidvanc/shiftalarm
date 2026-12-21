@@ -5,5 +5,5 @@ app/build/
 local.properties
 keystore.properties
 *.jks
-# Gebouwd door bouw-rust.sh op VM 110.
+# Gebouwd door bouw-rust.sh.
 app/src/main/jniLibs/
